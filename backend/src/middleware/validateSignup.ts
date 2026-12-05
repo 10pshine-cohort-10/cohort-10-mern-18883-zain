@@ -29,8 +29,12 @@ const validateSignup = (
 
   if (typeof signupData.password !== "string") {
     errors.push("Password is required and must be a string.");
+  } else if (signupData.password.trim().length === 0) {
+    errors.push("Password must not contain only whitespace.");
   } else if (signupData.password.length < 8) {
     errors.push("Password must be at least 8 characters long.");
+  } else if (Buffer.byteLength(signupData.password, "utf8") > 72) {
+    errors.push("Password must not exceed 72 bytes.");
   }
 
   if (errors.length > 0) {

@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
+import { getJwtSecret } from "../config/jwt";
 import logger from "../config/logger";
 
 declare global {
@@ -15,10 +16,12 @@ const authenticateToken = (
   res: Response,
   next: NextFunction
 ): void => {
-  const secret = process.env.JWT_SECRET;
+  let secret: string;
 
-  if (!secret) {
-    logger.error("JWT_SECRET is not configured");
+  try {
+    secret = getJwtSecret();
+  } catch (error: unknown) {
+    logger.error({ err: error }, "JWT configuration error");
     res.status(500).json({ message: "Authentication is not configured." });
     return;
   }

@@ -25,9 +25,11 @@ const validateLogin = (
 
   if (
     typeof loginData.password !== "string" ||
-    loginData.password.trim() === ""
+    loginData.password.trim().length === 0
   ) {
     errors.push("Password is required and must be a non-empty string.");
+  } else if (Buffer.byteLength(loginData.password, "utf8") > 72) {
+    errors.push("Password must not exceed 72 bytes.");
   }
 
   if (errors.length > 0) {
