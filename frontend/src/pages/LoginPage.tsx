@@ -1,21 +1,43 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AuthField } from '../components/AuthField'
 import { AuthPageLayout } from '../components/AuthPageLayout'
+import { useAuth } from '../context/AuthContext'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function LoginPage() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [apiError, setApiError] = useState('')
   const [errors, setErrors] = useState<{ email?: string; password?: string }>(
     {},
   )
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(() => {
+    const state: unknown = location.state
+    if (
+      typeof state === 'object' &&
+      state !== null &&
+      'signupSuccess' in state &&
+      typeof state.signupSuccess === 'string'
+    ) {
+      return state.signupSuccess
+    }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    return ''
+  })
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setMessage('')
+
+    if (isSubmitting) {
+      return
+    }
 
     const nextErrors: typeof errors = {}
     if (!email.trim()) {
@@ -30,8 +52,24 @@ export function LoginPage() {
 
     setErrors(nextErrors)
 
-    if (Object.keys(nextErrors).length === 0) {
-      setMessage('Your details look good. Login is not connected yet.')
+    if (Object.keys(nextErrors).length > 0) {
+      return
+    }
+
+    setApiError('')
+    setIsSubmitting(true)
+
+    try {
+      await login({ email: email.trim(), password })
+      navigate('/notes')
+    } catch (error: unknown) {
+      setApiError(
+        error instanceof Error
+          ? error.message
+          : 'Login failed. Please try again.',
+      )
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -52,6 +90,7 @@ export function LoginPage() {
             setEmail(value)
             setErrors((current) => ({ ...current, email: undefined }))
             setMessage('')
+            setApiError('')
           }}
           autoComplete="email"
           placeholder="you@example.com"
@@ -66,6 +105,7 @@ export function LoginPage() {
             setPassword(value)
             setErrors((current) => ({ ...current, password: undefined }))
             setMessage('')
+            setApiError('')
           }}
           autoComplete="current-password"
           placeholder="Enter your password"
@@ -76,8 +116,14 @@ export function LoginPage() {
             {message}
           </p>
         )}
-        <button className="auth-submit" type="submit">
-          Log in <span aria-hidden="true">→</span>
+        {apiError && (
+          <p className="field-error" role="alert">
+            {apiError}
+          </p>
+        )}
+        <button className="auth-submit" type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Logging in...' : 'Log in'}
+          {!isSubmitting && <span aria-hidden="true">→</span>}
         </button>
       </form>
 

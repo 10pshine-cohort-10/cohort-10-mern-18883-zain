@@ -1,28 +1,20 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { AppLayout } from './components/AppLayout'
+import { PublicLayout } from './components/AppLayout'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
-import { PagePlaceholder } from './pages/PagePlaceholder'
+import { NotesPage } from './pages/NotesPage'
 import { SignupPage } from './pages/SignupPage'
 
 function App() {
   return (
     <Routes>
-      <Route element={<AppLayout />}>
+      <Route element={<PublicLayout />}>
         <Route index element={<HomePage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="signup" element={<SignupPage />} />
-        <Route
-          path="notes"
-          element={
-            <PagePlaceholder
-              title="Your notes, together."
-              description="Your notes workspace will be available here soon."
-            />
-          }
-        />
-        <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
+      <Route path="notes" element={<NotesPage />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }
