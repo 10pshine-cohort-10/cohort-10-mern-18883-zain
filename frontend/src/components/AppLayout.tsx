@@ -1,6 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
 
-export function AppLayout() {
+export function PublicLayout() {
   return (
     <div className="app-shell">
       <header className="site-header">
