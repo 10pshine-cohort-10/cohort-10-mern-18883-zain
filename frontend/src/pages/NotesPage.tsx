@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import './NotesDashboard.css'
 import { DeleteNoteDialog } from '../components/DeleteNoteDialog'
 import { NoteCard } from '../components/NoteCard'
-import { NoteEditorModal } from '../components/NoteEditorModal'
 import { useAuth } from '../context/AuthContext'
 import {
   createNote as createNoteRequest,
@@ -12,6 +12,13 @@ import {
   updateNote as updateNoteRequest,
 } from '../services/noteService'
 import type { Note, NoteFormValues } from '../types/note'
+import { getNoteContentText } from '../utils/noteContent'
+
+const NoteEditorModal = lazy(() =>
+  import('../components/NoteEditorModal').then((module) => ({
+    default: module.NoteEditorModal,
+  })),
+)
 
 export function NotesPage() {
   const { user, token, logout, isLoading: isAuthLoading } = useAuth()
@@ -88,7 +95,7 @@ export function NotesPage() {
     return notes.filter(
       (note) =>
         note.title.toLocaleLowerCase().includes(query) ||
-        note.content.toLocaleLowerCase().includes(query),
+        getNoteContentText(note.content).toLocaleLowerCase().includes(query),
     )
   }, [notes, search])
 
@@ -399,15 +406,23 @@ export function NotesPage() {
       </div>
 
       {isEditorOpen && (
-        <NoteEditorModal
-          key={editingNote?.id ?? 'new-note'}
-          note={editingNote}
-          onSave={saveNote}
-          onCancel={() => {
-            setIsEditorOpen(false)
-            setEditingNote(null)
-          }}
-        />
+        <Suspense
+          fallback={
+            <div className="modal-backdrop" role="status">
+              Loading editor...
+            </div>
+          }
+        >
+          <NoteEditorModal
+            key={editingNote?.id ?? 'new-note'}
+            note={editingNote}
+            onSave={saveNote}
+            onCancel={() => {
+              setIsEditorOpen(false)
+              setEditingNote(null)
+            }}
+          />
+        </Suspense>
       )}
       {deletingNote && (
         <DeleteNoteDialog
