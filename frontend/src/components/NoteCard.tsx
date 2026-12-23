@@ -1,4 +1,5 @@
 import type { Note } from '../types/note'
+import { sanitizeNoteContent } from '../utils/noteContent'
 
 interface NoteCardProps {
   note: Note
@@ -22,9 +23,16 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
         <span className="note-date">{formattedDate}</span>
       </div>
       <h2>{note.title}</h2>
-      <p className={note.content ? 'note-content' : 'note-content note-empty'}>
-        {note.content || 'No additional details'}
-      </p>
+      {note.content ? (
+        <div
+          className="note-content"
+          dangerouslySetInnerHTML={{
+            __html: sanitizeNoteContent(note.content),
+          }}
+        />
+      ) : (
+        <p className="note-content note-empty">No additional details</p>
+      )}
       <div className="note-card-actions">
         <button type="button" onClick={() => onEdit(note)}>
           Edit
