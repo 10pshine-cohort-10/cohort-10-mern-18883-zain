@@ -1,15 +1,19 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { AuthField } from '../components/AuthField'
 import { AuthPageLayout } from '../components/AuthPageLayout'
+import { signup } from '../services/authService'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function SignupPage() {
+  const navigate = useNavigate()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [apiError, setApiError] = useState('')
   const [errors, setErrors] = useState<{
     name?: string
     email?: string
@@ -18,9 +22,13 @@ export function SignupPage() {
   }>({})
   const [message, setMessage] = useState('')
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setMessage('')
+
+    if (isSubmitting) {
+      return
+    }
 
     const nextErrors: typeof errors = {}
     if (!name.trim()) {
@@ -47,8 +55,31 @@ export function SignupPage() {
 
     setErrors(nextErrors)
 
-    if (Object.keys(nextErrors).length === 0) {
-      setMessage('Your details look good. Signup is not connected yet.')
+    if (Object.keys(nextErrors).length > 0) {
+      return
+    }
+
+    setApiError('')
+    setIsSubmitting(true)
+
+    try {
+      const response = await signup({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+      })
+
+      navigate('/login', {
+        state: { signupSuccess: `${response.message}. You can now log in.` },
+      })
+    } catch (error: unknown) {
+      setApiError(
+        error instanceof Error
+          ? error.message
+          : 'Signup failed. Please try again.',
+      )
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -69,6 +100,7 @@ export function SignupPage() {
             setName(value)
             setErrors((current) => ({ ...current, name: undefined }))
             setMessage('')
+            setApiError('')
           }}
           autoComplete="name"
           placeholder="Your name"
@@ -83,6 +115,7 @@ export function SignupPage() {
             setEmail(value)
             setErrors((current) => ({ ...current, email: undefined }))
             setMessage('')
+            setApiError('')
           }}
           autoComplete="email"
           placeholder="you@example.com"
@@ -97,6 +130,7 @@ export function SignupPage() {
             setPassword(value)
             setErrors((current) => ({ ...current, password: undefined }))
             setMessage('')
+            setApiError('')
           }}
           autoComplete="new-password"
           placeholder="At least 8 characters"
@@ -114,6 +148,7 @@ export function SignupPage() {
               confirmPassword: undefined,
             }))
             setMessage('')
+            setApiError('')
           }}
           autoComplete="new-password"
           placeholder="Enter your password again"
@@ -124,8 +159,14 @@ export function SignupPage() {
             {message}
           </p>
         )}
-        <button className="auth-submit" type="submit">
-          Create account <span aria-hidden="true">→</span>
+        {apiError && (
+          <p className="field-error" role="alert">
+            {apiError}
+          </p>
+        )}
+        <button className="auth-submit" type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Creating account...' : 'Create account'}
+          {!isSubmitting && <span aria-hidden="true">→</span>}
         </button>
       </form>
 
